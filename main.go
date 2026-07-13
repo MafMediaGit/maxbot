@@ -86,6 +86,9 @@ func main() {
 			payload := u.Callback.Payload
 			callbackID := u.Callback.CallbackID
 			api.Messages.AnswerOnCallback(ctx, callbackID, &schemes.CallbackAnswer{})
+			if payload != "noop" && u.Message != nil {
+				api.Messages.DeleteMessage(ctx, u.Message.Body.Mid)
+			}
 			handlePayload(api, ctx, chatID, payload)
 		}
 	}
