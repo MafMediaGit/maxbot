@@ -78,8 +78,6 @@ func main() {
 		case *schemes.MessageCreatedUpdate:
 			chatID := u.GetChatID()
 			text := u.GetText()
-			msgID := u.Message.Body.Mid
-			api.Messages.DeleteMessage(ctx, msgID)
 			handleMessage(api, ctx, chatID, text)
 		case *schemes.BotStartedUpdate:
 			sendMainMenu(api, ctx, u.GetChatID())
@@ -88,9 +86,6 @@ func main() {
 			payload := u.Callback.Payload
 			callbackID := u.Callback.CallbackID
 			api.Messages.AnswerOnCallback(ctx, callbackID, &schemes.CallbackAnswer{})
-			if payload != "noop" && u.Message != nil {
-				api.Messages.DeleteMessage(ctx, u.Message.Body.Mid)
-			}
 			handlePayload(api, ctx, chatID, payload)
 		}
 	}
