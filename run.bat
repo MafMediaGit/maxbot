@@ -1,0 +1,3 @@
+@echo off
+set TOKEN=f9LHodD0cOL1YINQjXCPf5qLPRvRt3zfyMF6J4U68yF7c4zZmaKVeA8lzMmgGNAHUoIAHjxekH_LSB5BLb04
+go run .
