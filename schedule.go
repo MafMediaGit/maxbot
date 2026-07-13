@@ -80,20 +80,171 @@ func FindByRoute(routeNumber string) *Route {
 	return nil
 }
 
-func FindByStop(stopName string) []Route {
-	stopName = strings.ToLower(stopName)
-	var result []Route
+// stopAliases maps popular/folk stop names to official ones
+var stopAliases = map[string][]string{
+	"атлант":       {"ул. танкистов", "танкистов", "ул. танкистов (атлант)"},
+	"танкистов":    {"ул. танкистов", "атлант"},
+	"магазин":      {"железнодорожный магазин", "ж/д маг", "ж/д маг."},
+	"ж/д маг":      {"железнодорожный магазин", "ж/д маг."},
+	"мфц":          {"1-2 мкр. (мфц)", "1-2 мкр"},
+	"мфц)":         {"1-2 мкр. (мфц)", "1-2 мкр"},
+	"пл. свободы":  {"пл. свободы"},
+	"площадь":      {"пл. свободы"},
+	"свободы":      {"пл. свободы"},
+	"вокзал":       {"вокзал"},
+	"автовокзал":   {"вокзал", "автовокзал"},
+	"автопарк":     {"автопарк", "хлебокомбинат"},
+	"хлебокомбинат": {"хлебокомбинат", "автопарк"},
+	"хлеб":         {"хлебокомбинат"},
+	"больница":     {"больничный корпус", "б/корпус"},
+	"корпус":       {"больничный корпус", "б/корпус"},
+	"поликлиника":  {"поликлиника"},
+	"летний сад":   {"летний сад"},
+	"сад":          {"летний сад"},
+	"бани":         {"бани"},
+	"завод":        {"завод галант", "лесхимзавод", "завод глина"},
+	"галант":       {"завод галант"},
+	"гагарина":     {"ул. гагарина"},
+	"заболотье":    {"заболотье"},
+	"березовик":    {"берёзовик", "березовик"},
+	"кафе витязь":  {"кафе витязь"},
+	"витязь":       {"кафе витязь"},
+	"стадион":      {"стадион кировец"},
+	"кировец":      {"стадион кировец"},
+	"шлюз":         {"ул. римского-корсакова (шлюз)"},
+	"рынок":        {"северный магазин"},
+	"северный":     {"северный магазин"},
+	"вимос":        {"пмк-20 (вимос)", "пмк-20"},
+	"пмк":          {"пмк-20 (вимос)", "пмк-20"},
+	"мрео":         {"кинопрокат (мрео)", "кинопрокат"},
+	"кинопрокат":   {"кинопрокат (мрео)", "кинопрокат"},
+	"техникум":     {"техникум"},
+	"боровая":      {"ул. боровая"},
+	"партизанская": {"ул. партизанская"},
+	"твс":          {"твс3"},
+	"твс3":         {"твс3"},
+	"молокозавод":  {"молокозавод"},
+	"кальцев":      {"каливец"},
+	"каливец":      {"каливец"},
+	"бор":          {"п. бор"},
+	"шибенец":      {"шибенец"},
+	"заручевье":    {"заручевье"},
+	"липняя":       {"липняя горка"},
+	"горка":        {"липняя горка", "горка"},
+	"сады лесное":  {"сады лесное"},
+	"лесное":       {"сады лесное"},
+	"rugui":        {"ругуй"},
+	"ругуй":        {"ругуй"},
+	"красава":      {"красава"},
+	"цыльбе":       {"цыльбе"},
+	"бесовка":      {"бесовка"},
+	"царицыно":     {"ц.озеро", "царицыно озеро"},
+	"озеро":        {"ц.озеро", "царицыно озеро"},
+	"ганьково":     {"ганьково"},
+	"новинка":      {"новинка"},
+	"пякhta":       {"пякhta"},
+	"савшково":     {"савшково"},
+	"ивково":       {"ивково"},
+	"сарка":        {"п. сарка", "сарка"},
+	"кайвакса":     {"кайвакса тр", "сады «кайвакса»"},
+	"пашозеро":     {"пашозеро"},
+	"шугозеро":     {"шугозеро"},
+	"лесопитомник": {"лесопитомник"},
+	"развезжая":    {"ул. развезжая"},
+	"лазаревичи":   {"д. лазаревичи"},
+	"клец":         {"клинец"},
+	"клинец":       {"клинец"},
+	"корбеничи":    {"корбеничи"},
+	"лукино":       {"лукино"},
+	"никульское":   {"никульское"},
+	"заречье":      {"заречье"},
+	"ретранслятор": {"ретранслятор"},
+	"парогора":     {"парогора"},
+	"аэропорт":     {"парогора"},
+	"паголда":      {"парогора"},
+}
 
-	for _, route := range allData.CityRoutes {
-		if strings.Contains(strings.ToLower(route.Name), stopName) {
-			result = append(result, route)
+func normalizeStop(s string) string {
+	s = strings.ToLower(s)
+	s = strings.TrimSpace(s)
+	s = strings.ReplaceAll(s, "ё", "е")
+	return s
+}
+
+func stopMatches(query, stop string) bool {
+	q := normalizeStop(query)
+	s := normalizeStop(stop)
+
+	if strings.Contains(s, q) || strings.Contains(q, s) {
+		return true
+	}
+
+	// check aliases
+	if aliases, ok := stopAliases[q]; ok {
+		for _, a := range aliases {
+			if strings.Contains(s, a) {
+				return true
+			}
 		}
 	}
-	for _, route := range allData.SuburbanRoutes {
-		if strings.Contains(strings.ToLower(route.Name), stopName) {
-			result = append(result, route)
+
+	// also check reverse: if the stop itself is an alias target
+	for key, aliases := range stopAliases {
+		if key == q {
+			for _, a := range aliases {
+				if strings.Contains(s, a) {
+					return true
+				}
+			}
 		}
 	}
+
+	return false
+}
+
+func FindByStop(stopName string) []Route {
+	var result []Route
+	seen := map[string]bool{}
+
+	searchAll := func(routes []Route) {
+		for _, route := range routes {
+			if seen[route.Number] {
+				continue
+			}
+			// search in stops
+			for _, stop := range route.Stops {
+				if stopMatches(stopName, stop) {
+					result = append(result, route)
+					seen[route.Number] = true
+					break
+				}
+			}
+			if seen[route.Number] {
+				continue
+			}
+			// search in column names
+			for _, col := range route.Columns {
+				if stopMatches(stopName, col.Name) {
+					result = append(result, route)
+					seen[route.Number] = true
+					break
+				}
+			}
+			if seen[route.Number] {
+				continue
+			}
+			// search in route name
+			if stopMatches(stopName, route.Name) {
+				result = append(result, route)
+				seen[route.Number] = true
+			}
+		}
+	}
+
+	searchAll(allData.CityRoutes)
+	searchAll(allData.SuburbanRoutes)
+	searchAll(allData.VeplesRoutes)
+
 	return result
 }
 

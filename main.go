@@ -99,8 +99,16 @@ func main() {
 func handleMessage(api *maxbot.Api, ctx context.Context, chatID int64, text string) {
 	text = strings.TrimSpace(text)
 
-	if text == "/start" {
+	if text == "/start" || text == "Начать" {
 		sendMainMenu(api, ctx, chatID)
+		return
+	}
+
+	if text == "🔍 Найти остановку" {
+		msg := maxbot.NewMessage().
+			SetChat(chatID).
+			SetText("Введите название остановки\n(можно народное: Атлант, Магазин, МФЦ и т.д.)")
+		api.Messages.Send(ctx, msg)
 		return
 	}
 
@@ -157,9 +165,12 @@ func handlePayload(api *maxbot.Api, ctx context.Context, chatID int64, payload s
 func sendMainMenu(api *maxbot.Api, ctx context.Context, chatID int64) {
 	text := "Автобусы Тихвина\n" +
 		"─────────────────────\n" +
-		"Расписание маршрутов"
+		"Расписание маршрутов\n\n" +
+		"Введите название остановки\n" +
+		"или выберите категорию ниже"
 
 	kb := maxbot.InlineKeyboard(
+		maxbot.Row(maxbot.Btn("🔍 Найти остановку", "menu")),
 		maxbot.Row(maxbot.Btn("Городские маршруты", "city")),
 		maxbot.Row(maxbot.Btn("Пригородные маршруты", "sub")),
 		maxbot.Row(maxbot.Btn("Тихвин - ТВС3 - Тихвин", "tvs3")),
@@ -308,8 +319,10 @@ func sendStopsInfo(api *maxbot.Api, ctx context.Context, chatID int64, route *Ro
 }
 
 func sendStopInfo(api *maxbot.Api, ctx context.Context, chatID int64, stopName string, routes []Route) {
-	text := fmt.Sprintf("ОСТАНОВКА: %s\n", strings.ToUpper(stopName))
+	text := fmt.Sprintf("Остановка: %s\n", strings.ToUpper(stopName))
 	text += "─────────────────────\n\n"
+
+	var rows [][]schemes.ButtonInterface
 
 	for _, route := range routes {
 		var times []string
@@ -319,11 +332,12 @@ func sendStopInfo(api *maxbot.Api, ctx context.Context, chatID int64, stopName s
 		nextFrom := NextDeparture(times)
 		text += fmt.Sprintf("№%s %s\n", route.Number, route.Name)
 		text += fmt.Sprintf("Ближайший: %s\n\n", nextFrom)
+		rows = append(rows, maxbot.Row(maxbot.Btn(fmt.Sprintf("Расписание №%s", route.Number), "route:"+route.Number)))
 	}
 
-	kb := maxbot.InlineKeyboard(
-		maxbot.Row(maxbot.Btn("Меню", "menu")),
-	)
+	rows = append(rows, maxbot.Row(maxbot.Btn("Меню", "menu")))
+
+	kb := maxbot.InlineKeyboard(rows...)
 
 	msg := maxbot.NewMessage().
 		SetChat(chatID).
