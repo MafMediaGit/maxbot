@@ -116,7 +116,7 @@ func handleMessage(api *maxbot.Api, ctx context.Context, chatID int64, text stri
 		return
 	}
 
-	sendMainMenu(api, ctx, chatID)
+	sendNotFound(api, ctx, chatID, text)
 }
 
 func handlePayload(api *maxbot.Api, ctx context.Context, chatID int64, payload string) {
@@ -157,6 +157,11 @@ func handlePayload(api *maxbot.Api, ctx context.Context, chatID int64, payload s
 			sendStopsInfo(api, ctx, chatID, route)
 		}
 	case "noop":
+	case "search":
+		msg := maxbot.NewMessage().
+			SetChat(chatID).
+			SetText("Введите название остановки\n\nПримеры: Атлант, Магазин, МФЦ, Вокзал, Боровая, ТВС")
+		api.Messages.Send(ctx, msg)
 	}
 }
 
@@ -168,7 +173,7 @@ func sendMainMenu(api *maxbot.Api, ctx context.Context, chatID int64) {
 		"или выберите категорию ниже"
 
 	kb := maxbot.InlineKeyboard(
-		maxbot.Row(maxbot.Btn("🔍 Найти остановку", "menu")),
+		maxbot.Row(maxbot.Btn("🔍 Найти остановку", "search")),
 		maxbot.Row(maxbot.Btn("Городские маршруты", "city")),
 		maxbot.Row(maxbot.Btn("Пригородные маршруты", "sub")),
 		maxbot.Row(maxbot.Btn("Тихвин - ТВС3 - Тихвин", "tvs3")),
@@ -336,6 +341,22 @@ func sendStopInfo(api *maxbot.Api, ctx context.Context, chatID int64, stopName s
 	rows = append(rows, maxbot.Row(maxbot.Btn("Меню", "menu")))
 
 	kb := maxbot.InlineKeyboard(rows...)
+
+	msg := maxbot.NewMessage().
+		SetChat(chatID).
+		SetText(text).
+		AddKeyboard(kb)
+	api.Messages.Send(ctx, msg)
+}
+
+func sendNotFound(api *maxbot.Api, ctx context.Context, chatID int64, query string) {
+	text := fmt.Sprintf("Остановка «%s» не найдена\n\n", query) +
+		"Попробуйте другое название.\n" +
+		"Можно народное: Атлант, Магазин, МФЦ, Техникум"
+
+	kb := maxbot.InlineKeyboard(
+		maxbot.Row(maxbot.Btn("Меню", "menu")),
+	)
 
 	msg := maxbot.NewMessage().
 		SetChat(chatID).
